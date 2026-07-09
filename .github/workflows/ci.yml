@@ -177,7 +177,7 @@ jobs:
       # Skip it while private; it auto-enables if the repo is ever made public.
       - name: Generate image attestation
         if: ${{ !github.event.repository.private }}
-        uses: actions/attest-build-provenance@v1
+        uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.build.outputs.digest }}
