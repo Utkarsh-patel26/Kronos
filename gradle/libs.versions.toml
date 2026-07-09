@@ -1,7 +1,7 @@
 [versions]
 junit = "5.10.2"
 assertj = "3.27.7"
-mockito = "5.11.0"
+mockito = "5.23.0"
 junit-platform = "1.10.2"
 jqwik = "1.8.4"
 pitest = "1.15.0"
