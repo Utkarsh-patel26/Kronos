@@ -22,7 +22,7 @@ configurations["chaosRuntimeOnly"].extendsFrom(configurations.testRuntimeOnly.ge
 dependencies {
     chaosImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     chaosImplementation("org.assertj:assertj-core:3.27.7")
-    "chaosRuntimeOnly"("org.junit.platform:junit-platform-launcher:1.10.2")
+    "chaosRuntimeOnly"("org.junit.platform:junit-platform-launcher:6.1.1")
 }
 
 val chaosTest = tasks.register<Test>("chaosTest") {

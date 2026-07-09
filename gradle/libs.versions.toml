@@ -2,7 +2,7 @@
 junit = "5.10.2"
 assertj = "3.27.7"
 mockito = "5.11.0"
-junit-platform = "1.10.2"
+junit-platform = "6.1.1"
 jqwik = "1.8.4"
 pitest = "1.15.0"
 pitest-junit5-plugin = "1.2.3"

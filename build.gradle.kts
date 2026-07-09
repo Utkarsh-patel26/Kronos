@@ -31,7 +31,7 @@ subprojects {
         "testImplementation"("org.junit.jupiter:junit-jupiter:5.10.2")
         "testImplementation"("org.assertj:assertj-core:3.27.7")
         "testImplementation"("org.mockito:mockito-core:5.11.0")
-        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher:1.10.2")
+        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher:6.1.1")
     }
 
     tasks.withType<JavaCompile>().configureEach {
