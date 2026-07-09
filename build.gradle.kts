@@ -2,7 +2,7 @@ plugins {
     java
     id("com.github.spotbugs") version "6.5.8" apply false
     id("info.solidsoft.pitest") version "1.15.0" apply false
-    id("org.gradle.test-retry") version "1.6.2" apply false
+    id("org.gradle.test-retry") version "1.6.5" apply false
 }
 
 allprojects {
