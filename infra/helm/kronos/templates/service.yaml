@@ -1,0 +1,53 @@
+---
+# Headless service — gives each pod a stable DNS name:
+#   <fullname>-<ordinal>.<fullname>-headless.<namespace>.svc.cluster.local
+# Required by the StatefulSet (serviceName field).  Pods register directly
+# with this service; no load-balancing occurs through it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kronos.headlessServiceName" . }}
+  labels:
+    {{- include "kronos.labels" . | nindent 4 }}
+    # Annotate so operators / service meshes know this is the internal Raft service.
+    app.kubernetes.io/component: headless
+spec:
+  clusterIP: None
+  # publishNotReadyAddresses: true ensures that unready pods (e.g. during
+  # initial cluster bootstrap) are still registered in DNS.  This is important
+  # for Raft peers to reach each other while the cluster is first forming.
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "kronos.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: raft
+      port: {{ .Values.service.raftPort }}
+      targetPort: raft
+      protocol: TCP
+    - name: http
+      port: {{ .Values.service.httpPort }}
+      targetPort: http
+      protocol: TCP
+
+---
+# Client-facing service — exposes the HTTP API across all pods.
+# Kubernetes (or an external load balancer) distributes traffic; any node
+# that receives a request will 307-redirect the client to the current leader
+# if it is not the leader itself, so a round-robin load balancer is fine.
+# Change type to NodePort for bare-metal / kind clusters that lack a cloud LB.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kronos.fullname" . }}
+  labels:
+    {{- include "kronos.labels" . | nindent 4 }}
+    app.kubernetes.io/component: http-api
+spec:
+  type: LoadBalancer
+  selector:
+    {{- include "kronos.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.httpPort }}
+      targetPort: http
+      protocol: TCP

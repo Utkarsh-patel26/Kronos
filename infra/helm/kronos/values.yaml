@@ -1,0 +1,60 @@
+# Default values for the Kronos Helm chart.
+# Override any of these with --set or a custom values file.
+
+# Number of Kronos nodes in the StatefulSet.  3 is the minimum for a
+# fault-tolerant Raft cluster (tolerates 1 failure).  Must be an odd number.
+replicaCount: 3
+
+image:
+  repository: ghcr.io/utkarsh-patel26/kronos
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Port numbers exposed by every Kronos container.
+# Changing these also changes the ports Kubernetes uses — keep them in sync
+# with any firewall / security-group rules.
+service:
+  raftPort: 7000
+  httpPort: 8080
+
+# Persistent volume for each node's WAL and snapshot data.
+persistence:
+  enabled: true
+  size: 1Gi
+  # Leave empty to use the cluster's default StorageClass.
+  storageClass: ""
+
+# Resource requests and limits for the kronos container.
+# Tune for your workload; the defaults are conservative.
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Optional bearer-token auth.  When non-empty every request (except /health
+# and /ready) must carry "Authorization: Bearer <token>".
+auth:
+  token: ""
+
+# Raft and storage tuning — these map 1-to-1 to KRONOS_* env vars.
+raft:
+  # Trigger a local snapshot after this many WAL entries accumulate.
+  snapshotThreshold: 10000
+  # Election timeout window in milliseconds (randomised in [min, max)).
+  electionTimeoutMinMs: 150
+  electionTimeoutMaxMs: 300
+  # Heartbeat / AppendEntries interval in milliseconds.  Must be strictly
+  # less than electionTimeoutMinMs.
+  heartbeatIntervalMs: 50
+
+# When true the /debug/kill endpoint is enabled on every node.
+# Never enable in production.
+debug:
+  enabled: false
+
+# Standard Helm name-override hooks.
+nameOverride: ""
+fullnameOverride: ""

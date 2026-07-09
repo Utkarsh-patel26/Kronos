@@ -1,0 +1,17 @@
+apiVersion: v2
+name: kronos
+description: A Helm chart for deploying Kronos — a distributed key-value store with a from-scratch Raft consensus engine.
+type: application
+version: 0.1.0
+appVersion: "latest"
+keywords:
+  - distributed
+  - raft
+  - key-value
+  - consensus
+home: https://github.com/utkarsh-patel26/kronos
+sources:
+  - https://github.com/utkarsh-patel26/kronos
+maintainers:
+  - name: Utkarsh Patel
+    email: utkarshishu2627@gmail.com

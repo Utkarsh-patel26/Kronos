@@ -1,0 +1,30 @@
+{{/*
+This ConfigMap holds static, non-secret configuration that is the same for
+every Kronos pod.  Pod-specific values (KRONOS_NODE_ID, KRONOS_PEERS) are
+computed at pod start time by the configure init container and cannot be
+stored here because they vary per ordinal.
+
+The ConfigMap is mounted as environment variables via envFrom in the
+StatefulSet.  Secrets (e.g. auth.token) are stored in a separate Secret
+object so they are not exposed in ConfigMap data.
+*/}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kronos.fullname" . }}-config
+  labels:
+    {{- include "kronos.labels" . | nindent 4 }}
+data:
+  # The values below are informational only — they are already injected
+  # directly as env vars in the StatefulSet template, which is the
+  # authoritative source.  Having them here makes it easy to see the
+  # full non-secret configuration in one place with `kubectl describe cm`.
+  KRONOS_BIND_HOST: "0.0.0.0"
+  KRONOS_RAFT_PORT: {{ .Values.service.raftPort | quote }}
+  KRONOS_HTTP_PORT: {{ .Values.service.httpPort | quote }}
+  KRONOS_DATA_DIR: "/kronos/data"
+  KRONOS_ELECTION_TIMEOUT_MIN_MS: {{ .Values.raft.electionTimeoutMinMs | quote }}
+  KRONOS_ELECTION_TIMEOUT_MAX_MS: {{ .Values.raft.electionTimeoutMaxMs | quote }}
+  KRONOS_HEARTBEAT_INTERVAL_MS: {{ .Values.raft.heartbeatIntervalMs | quote }}
+  KRONOS_SNAPSHOT_THRESHOLD: {{ .Values.raft.snapshotThreshold | quote }}
+  KRONOS_DEBUG_ENABLED: {{ .Values.debug.enabled | quote }}

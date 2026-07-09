@@ -1,0 +1,96 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "title": "Kronos Cluster",
+  "uid": "kronos-cluster",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": { "from": "now-15m", "to": "now" },
+  "refresh": "5s",
+  "templating": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Leader (is_leader)",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "1": { "text": "LEADER" }, "0": { "text": "follower" } } }] }, "overrides": [] },
+      "targets": [
+        { "expr": "kronos_is_leader", "legendFormat": "{{node}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Current term",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 0 },
+      "targets": [
+        { "expr": "kronos_current_term", "legendFormat": "{{node}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Leader changes (total)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 0 },
+      "targets": [
+        { "expr": "raft_leader_changes_total", "legendFormat": "{{node}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Commit index",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 6 },
+      "targets": [
+        { "expr": "kronos_commit_index", "legendFormat": "{{node}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Entries committed/sec",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 6 },
+      "targets": [
+        { "expr": "rate(raft_entries_committed_total[1m])", "legendFormat": "{{node}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Elections (total)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 13 },
+      "targets": [
+        { "expr": "raft_elections_total", "legendFormat": "{{node}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Commit latency p99 (ms)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 13 },
+      "targets": [
+        { "expr": "histogram_quantile(0.99, sum(rate(raft_commit_latency_ms_bucket[5m])) by (le, node))", "legendFormat": "{{node}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "KV keys / log size",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 13 },
+      "targets": [
+        { "expr": "kronos_kv_keys", "legendFormat": "keys {{node}}", "refId": "A" },
+        { "expr": "kronos_log_size", "legendFormat": "log {{node}}", "refId": "B" }
+      ]
+    }
+  ]
+}

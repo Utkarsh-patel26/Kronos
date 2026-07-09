@@ -1,0 +1,94 @@
+<?xml version="1.0"?>
+<ruleset name="Kronos PMD Rules"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>PMD rules for Kronos project</description>
+
+    <rule ref="category/java/bestpractices.xml">
+        <exclude name="JUnitTestContainsTooManyAsserts"/>
+        <exclude name="JUnitAssertionsShouldIncludeMessage"/>
+        <exclude name="JUnitTestsShouldIncludeAssert"/>
+        <exclude name="GuardLogStatement"/>
+        <exclude name="UnusedPrivateMethod"/>
+        <!-- The CLI legitimately writes results to stdout/stderr -->
+        <exclude name="SystemPrintln"/>
+        <!-- In PMD 7 these rules moved here from other categories -->
+        <exclude name="AvoidUsingHardCodedIP"/>
+        <exclude name="MethodReturnsInternalArray"/>
+        <exclude name="DoubleBraceInitialization"/>
+        <!-- Test teardown patterns intentionally use try-finally to interrupt threads -->
+        <exclude name="UseTryWithResources"/>
+        <!-- Array-final-param methods are a legitimate API style for type safety -->
+        <exclude name="UseVarargs"/>
+    </rule>
+    <rule ref="category/java/codestyle.xml">
+        <exclude name="AtLeastOneConstructor"/>
+        <exclude name="OnlyOneReturn"/>
+        <exclude name="LongVariable"/>
+        <exclude name="ShortVariable"/>
+        <exclude name="ShortMethodName"/>
+        <exclude name="ShortClassName"/>
+        <exclude name="CommentDefaultAccessModifier"/>
+        <exclude name="LocalVariableCouldBeFinal"/>
+        <exclude name="MethodArgumentCouldBeFinal"/>
+        <exclude name="UnnecessaryConstructor"/>
+        <exclude name="UseExplicitTypes"/>
+        <exclude name="FieldNamingConventions"/>
+        <exclude name="FieldDeclarationsShouldBeAtStartOfClass"/>
+        <exclude name="LinguisticNaming"/>
+        <!-- Style: large numbers don't need underscores in this codebase -->
+        <exclude name="UseUnderscoresInNumericLiterals"/>
+        <!-- Style: redundant parentheses for clarity are acceptable -->
+        <exclude name="UselessParentheses"/>
+        <!-- Protocol decoder must read fields in wire order before validation -->
+        <exclude name="PrematureDeclaration"/>
+        <!-- Test method names use underscores for readability (e.g. casRoundTrip_winCase) -->
+        <exclude name="MethodNamingConventions"/>
+    </rule>
+    <rule ref="category/java/design.xml">
+        <exclude name="LawOfDemeter"/>
+        <exclude name="LoosePackageCoupling"/>
+        <exclude name="TooManyMethods"/>
+        <exclude name="GodClass"/>
+        <exclude name="DataClass"/>
+        <exclude name="TooManyFields"/>
+        <exclude name="ExcessiveImports"/>
+        <exclude name="CouplingBetweenObjects"/>
+        <exclude name="CyclomaticComplexity"/>
+        <exclude name="CognitiveComplexity"/>
+        <exclude name="NPathComplexity"/>
+        <!-- Raft node/server pattern legitimately catches broad exceptions -->
+        <exclude name="AvoidCatchingGenericException"/>
+        <!-- Exception-as-flow-control is intentional in binary decoder methods -->
+        <exclude name="ExceptionAsFlowControl"/>
+        <!-- Raft constructors legitimately have many parameters -->
+        <exclude name="ExcessiveParameterList"/>
+        <!-- J2EE-specific rule not applicable to a distributed systems library -->
+        <exclude name="SignatureDeclareThrowsException"/>
+    </rule>
+    <rule ref="category/java/errorprone.xml">
+        <exclude name="CloseResource"/>
+        <exclude name="AvoidLiteralsInIfCondition"/>
+        <exclude name="NullAssignment"/>
+        <!-- In PMD 7 these rules moved here from codestyle/design -->
+        <exclude name="AvoidFieldNameMatchingMethodName"/>
+        <!-- byte[] return methods use null as a semantic "not found" sentinel -->
+        <exclude name="ReturnEmptyCollectionRatherThanNull"/>
+    </rule>
+    <rule ref="category/java/multithreading.xml">
+        <exclude name="UseConcurrentHashMap"/>
+        <exclude name="AvoidSynchronizedAtMethodLevel"/>
+        <!-- A distributed node legitimately creates and manages threads -->
+        <exclude name="DoNotUseThreads"/>
+        <!-- Raft uses volatile for safe cross-thread visibility -->
+        <exclude name="AvoidUsingVolatile"/>
+    </rule>
+    <rule ref="category/java/performance.xml">
+        <exclude name="AvoidInstantiatingObjectsInLoops"/>
+        <exclude name="ConsecutiveAppendsShouldReuse"/>
+        <exclude name="ConsecutiveLiteralAppends"/>
+        <exclude name="RedundantFieldInitializer"/>
+    </rule>
+    <rule ref="category/java/security.xml"/>
+</ruleset>

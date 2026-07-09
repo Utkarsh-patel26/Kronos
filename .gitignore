@@ -1,0 +1,29 @@
+# Gradle and build outputs
+.gradle/
+**/build/
+**/bin/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python build artifacts
+__pycache__/
+*.pyc
+
+# jqwik property-test seed cache (regenerated per run)
+*.jqwik-database
+
+# Local planning/docs to keep out of git
+IMPLEMENTATION_PLAN (1).md
+CLAUDE.md
+improvement.md
+TODO_FROM_REVIEW.md
+
+# Claude Code agent state (worktrees, memory, transcripts)
+.claude/

@@ -1,0 +1,19 @@
+[versions]
+junit = "5.10.2"
+assertj = "3.27.7"
+mockito = "5.11.0"
+junit-platform = "1.10.2"
+jqwik = "1.8.4"
+pitest = "1.15.0"
+pitest-junit5-plugin = "1.2.3"
+
+[libraries]
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform" }
+jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
+pitest-junit5-plugin = { module = "org.pitest:pitest-junit5-plugin", version.ref = "pitest-junit5-plugin" }
+
+[plugins]
+pitest = { id = "info.solidsoft.pitest", version.ref = "pitest" }

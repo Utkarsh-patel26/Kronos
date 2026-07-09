@@ -1,0 +1,78 @@
+.root {
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #F4F6F8;
+}
+
+.header-bar {
+    -fx-background-color: #1E2A38;
+    -fx-padding: 12 16 12 16;
+}
+
+.header-bar .label {
+    -fx-text-fill: #E8EDF2;
+}
+
+.app-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.danger-button {
+    -fx-background-color: #E24B4A;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.danger-button:hover {
+    -fx-background-color: #C73E3D;
+}
+
+.nodes-scroll {
+    -fx-background-color: transparent;
+}
+
+.nodes-panel {
+    -fx-padding: 16;
+}
+
+.node-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-width: 2;
+    -fx-border-color: #378ADD;
+    -fx-padding: 14;
+    -fx-effect: dropshadow(gaussian, rgba(30, 42, 56, 0.12), 8, 0, 0, 2);
+}
+
+.node-card .node-id {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.node-card .role-badge {
+    -fx-font-weight: bold;
+    -fx-text-fill: #1E2A38;
+}
+
+.field-caption {
+    -fx-text-fill: #6B7785;
+    -fx-font-size: 11px;
+}
+
+.tab-body {
+    -fx-padding: 12;
+}
+
+.status-bar {
+    -fx-background-color: #E2E7EC;
+    -fx-padding: 6 16 6 16;
+    -fx-border-color: #CBD3DB;
+    -fx-border-width: 1 0 0 0;
+}
+
+.status-bar .label {
+    -fx-text-fill: #3A4756;
+}

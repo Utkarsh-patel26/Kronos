@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: kronos
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - node1:8080
+          - node2:8080
+          - node3:8080
+    relabel_configs:
+      # Turn "node1:8080" into a clean instance label "node1".
+      - source_labels: [__address__]
+        regex: '([^:]+):.*'
+        target_label: instance
+        replacement: '$1'

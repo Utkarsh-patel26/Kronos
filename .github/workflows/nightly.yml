@@ -1,0 +1,118 @@
+name: Nightly Soak
+
+on:
+  schedule:
+    # 02:00 UTC every night
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: 'Soak duration in minutes'
+        required: false
+        default: '30'
+
+jobs:
+  soak:
+    name: Nightly soak test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build server fat-jar
+        run: |
+          chmod +x gradlew
+          ./gradlew :kronos-server:fatJar
+
+      - name: Start 3-node cluster
+        run: docker compose up -d --build node1 node2 node3
+
+      - name: Wait for leader election
+        run: |
+          for i in $(seq 1 30); do
+            LEADERS=0
+            for port in 8081 8082 8083; do
+              ROLE=$(curl -fsS "http://localhost:$port/cluster" 2>/dev/null \
+                | grep -o '"role":"[A-Z]*"' | cut -d'"' -f4 || true)
+              [ "$ROLE" = "LEADER" ] && LEADERS=$((LEADERS+1))
+            done
+            echo "attempt $i: leaders=$LEADERS"
+            [ "$LEADERS" -eq 1 ] && exit 0
+            sleep 2
+          done
+          echo "no single leader elected in 60s" && exit 1
+
+      - name: Run extended chaos suite
+        run: |
+          chmod +x gradlew
+          ./gradlew :kronos-chaos:chaosTest
+        env:
+          KRONOS_NODE1_URL: http://localhost:8081
+          KRONOS_NODE2_URL: http://localhost:8082
+          KRONOS_NODE3_URL: http://localhost:8083
+          KRONOS_SOAK_DURATION_MINUTES: ${{ github.event.inputs.duration_minutes || '30' }}
+
+      - name: Write soak check (data integrity)
+        run: |
+          # Write 100 keys, verify all keys survive on every node
+          LEADER_URL=""
+          for port in 8081 8082 8083; do
+            ROLE=$(curl -fsS "http://localhost:$port/cluster" 2>/dev/null \
+              | grep -o '"role":"[A-Z]*"' | cut -d'"' -f4 || true)
+            if [ "$ROLE" = "LEADER" ]; then
+              LEADER_URL="http://localhost:$port"
+              break
+            fi
+          done
+          echo "Leader: $LEADER_URL"
+          for i in $(seq 1 100); do
+            KEY=$(printf "soak-key-%04d" $i)
+            VAL=$(printf "soak-val-%04d" $i)
+            curl -fsS -X PUT "$LEADER_URL/keys/$KEY" \
+              -H "Content-Type: application/octet-stream" \
+              --data "$VAL" > /dev/null
+          done
+          echo "Wrote 100 soak keys"
+          # Verify all keys are readable from every node. A node killed by the chaos
+          # suite may still be replaying its replication backlog after restart, so
+          # poll with retries instead of failing on a single-shot read.
+          for port in 8081 8082 8083; do
+            for attempt in $(seq 1 30); do
+              COUNT=0
+              for i in $(seq 1 100); do
+                KEY=$(printf "soak-key-%04d" $i)
+                STATUS=$(curl -o /dev/null -w "%{http_code}" -fsS \
+                  "http://localhost:$port/keys/$KEY?consistency=stale" 2>/dev/null || echo "000")
+                [ "$STATUS" = "200" ] && COUNT=$((COUNT+1))
+              done
+              echo "Node $port: $COUNT/100 soak keys readable (attempt $attempt)"
+              [ "$COUNT" -eq 100 ] && break
+              sleep 2
+            done
+            [ "$COUNT" -eq 100 ] || { echo "FAIL: node $port missing soak keys after retries"; exit 1; }
+          done
+
+      - name: Collect logs
+        if: always()
+        run: docker compose logs > nightly-soak-logs.txt || true
+
+      - name: Upload soak logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-soak-logs
+          path: nightly-soak-logs.txt
+          retention-days: 7
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

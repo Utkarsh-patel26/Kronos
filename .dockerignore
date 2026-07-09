@@ -1,0 +1,14 @@
+# Keep the build context small and reproducible.
+.git
+.gitignore
+**/build
+.gradle
+build
+*.md
+!README.md
+infra
+docker-compose.yml
+.github
+.idea
+*.iml
+**/.DS_Store

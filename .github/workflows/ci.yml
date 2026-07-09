@@ -1,0 +1,184 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/kronos-server
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Unit + integration tests (all modules).
+  # ---------------------------------------------------------------------------
+  test:
+    name: Unit & integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Run tests
+        run: |
+          chmod +x gradlew
+          ./gradlew test
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom.cyclonedx.json
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cyclonedx.json
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: '**/build/reports/tests/'
+
+      - name: Check for quarantined flaky tests
+        if: always()
+        run: |
+          # Report any test that passed on retry (flaky) — non-fatal, informational only.
+          echo "=== Flaky-test summary ==="
+          find . -path '*/build/reports/tests/test/classes/*.xml' \
+            -exec grep -l 'flaky\|retry' {} \; 2>/dev/null | head -20 || true
+          echo "Check complete"
+
+  # ---------------------------------------------------------------------------
+  # Chaos tests against a live 3-node cluster in Docker.
+  # ---------------------------------------------------------------------------
+  chaos-tests:
+    name: Chaos tests
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Start 3-node cluster
+        run: |
+          docker compose up -d --build node1 node2 node3
+
+      - name: Wait for a leader to be elected
+        run: |
+          for i in $(seq 1 30); do
+            LEADERS=0
+            for port in 8081 8082 8083; do
+              ROLE=$(curl -fsS "http://localhost:$port/cluster" 2>/dev/null \
+                | grep -o '"role":"[A-Z]*"' | cut -d'"' -f4 || true)
+              [ "$ROLE" = "LEADER" ] && LEADERS=$((LEADERS+1))
+            done
+            echo "attempt $i: leaders=$LEADERS"
+            [ "$LEADERS" -eq 1 ] && exit 0
+            sleep 2
+          done
+          echo "no single leader elected in time" && exit 1
+
+      - name: Run chaos suite
+        run: |
+          chmod +x gradlew
+          ./gradlew :kronos-chaos:chaosTest
+        env:
+          KRONOS_NODE1_URL: http://localhost:8081
+          KRONOS_NODE2_URL: http://localhost:8082
+          KRONOS_NODE3_URL: http://localhost:8083
+
+      - name: Collect container logs on failure
+        if: failure()
+        run: docker compose logs > chaos-logs.txt || true
+
+      - name: Upload chaos logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaos-logs
+          path: chaos-logs.txt
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  # ---------------------------------------------------------------------------
+  # Build and publish the server image to GHCR (main pushes only).
+  # ---------------------------------------------------------------------------
+  docker-publish:
+    name: Build & push image
+    runs-on: ubuntu-latest
+    needs: [test, chaos-tests]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64,linux/arm64
+
+      # Build-provenance attestation is unavailable for user-owned PRIVATE repos
+      # (GitHub returns "Feature not available for user-owned private repositories").
+      # Skip it while private; it auto-enables if the repo is ever made public.
+      - name: Generate image attestation
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true

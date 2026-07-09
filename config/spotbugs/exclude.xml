@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+
+    <!-- FXML-annotated private methods are called via JavaFX reflection; SpotBugs cannot see this -->
+    <Match>
+        <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
+        <Class name="io.kronos.gui.controller.DashboardController"/>
+    </Match>
+
+    <!-- EI_EXPOSE_REP / EI_EXPOSE_REP2 on internal package-private classes and
+         framework-wired controllers — no external callers can mutate these -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP"/>
+        <Class name="io.kronos.network.channel.ConnectionContext"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="io.kronos.network.channel.ConnectionContext"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="io.kronos.network.rpc.RpcChannel"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="io.kronos.raft.core.RaftNode"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP"/>
+        <Class name="io.kronos.raft.core.RaftNode"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="io.kronos.raft.log.PersistentRaftLog"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+        <Class name="io.kronos.gui.controller.DashboardController"/>
+    </Match>
+
+    <!-- URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD: public config fields read outside this module -->
+    <Match>
+        <Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/>
+        <Class name="io.kronos.common.config.KronosConfig"/>
+    </Match>
+
+    <!-- EI_EXPOSE_STATIC_REP2: setStreams() is a test-only utility; callers control lifetime -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_STATIC_REP2"/>
+        <Class name="io.kronos.common.log.KronosLogger"/>
+    </Match>
+
+    <!-- CT_CONSTRUCTOR_THROW: validation in constructor is intentional for value objects -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+        <Class name="io.kronos.common.metrics.AbstractMetric"/>
+    </Match>
+
+    <!-- REC_CATCH_EXCEPTION: network polling legitimately catches all exceptions -->
+    <Match>
+        <Bug pattern="REC_CATCH_EXCEPTION"/>
+        <Class name="io.kronos.gui.controller.DashboardController"/>
+    </Match>
+
+    <!-- RV_RETURN_VALUE_IGNORED: poll() is called for its removal side-effect after peek()
+         confirmed the head is non-null — the returned reference is intentionally discarded -->
+    <Match>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED"/>
+        <Class name="io.kronos.network.channel.NioServer"/>
+        <Method name="write"/>
+    </Match>
+
+    <!-- PZLA_PREFER_ZERO_LENGTH_ARRAYS: null is the sentinel for "field not present in JSON";
+         callers branch on null vs. non-null to distinguish missing vs. empty value -->
+    <Match>
+        <Bug pattern="PZLA_PREFER_ZERO_LENGTH_ARRAYS"/>
+        <Class name="io.kronos.server.http.KeysHandler"/>
+        <Method name="extractBase64Field"/>
+    </Match>
+
+</FindBugsFilter>

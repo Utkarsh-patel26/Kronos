@@ -1,0 +1,159 @@
+# Kronos — local 3-node cluster + Prometheus + Grafana.
+#
+#   docker compose up --build        # start everything
+#   docker compose down -v           # stop and wipe state
+#
+# Client HTTP APIs are published on the host at 8081/8082/8083.
+# The internal Raft RPC port (7000) and HTTP port (8080) are fixed per container;
+# peers address each other by service name on the kronos-net bridge network.
+
+networks:
+  kronos-net:
+    driver: bridge
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:
+  grafana-data:
+
+x-node-common: &node-common
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: kronos-server:local
+  restart: unless-stopped
+  networks: [kronos-net]
+
+services:
+  node1:
+    <<: *node-common
+    container_name: kronos-node1
+    hostname: node1
+    ports:
+      - "7001:7000"
+      - "8081:8080"
+    volumes:
+      - node1-data:/kronos/data
+    environment:
+      KRONOS_NODE_ID: node-1
+      KRONOS_BIND_HOST: 0.0.0.0
+      KRONOS_RAFT_PORT: "7000"
+      KRONOS_HTTP_PORT: "8080"
+      KRONOS_DATA_DIR: /kronos/data
+      KRONOS_PEERS: "node-2=node2:7000,node-3=node3:7000"
+      # peers.http only builds client redirect Location headers. Use the host-mapped
+      # ports so a client on the host can follow a 307 redirect to the real leader.
+      KRONOS_PEERS_HTTP: "node-2=localhost:8082,node-3=localhost:8083"
+      KRONOS_DEBUG_ENABLED: "true"
+      KRONOS_ELECTION_TIMEOUT_MIN_MS: "150"
+      KRONOS_ELECTION_TIMEOUT_MAX_MS: "300"
+      KRONOS_HEARTBEAT_INTERVAL_MS: "50"
+      # rpc.timeout.ms must be < election.timeout.min.ms (150) so a slow heartbeat
+      # response cannot expire after a follower has already started an election.
+      KRONOS_RPC_TIMEOUT_MS: "100"
+      KRONOS_SNAPSHOT_THRESHOLD: "1000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/cluster"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  node2:
+    <<: *node-common
+    container_name: kronos-node2
+    hostname: node2
+    ports:
+      - "7002:7000"
+      - "8082:8080"
+    volumes:
+      - node2-data:/kronos/data
+    environment:
+      KRONOS_NODE_ID: node-2
+      KRONOS_BIND_HOST: 0.0.0.0
+      KRONOS_RAFT_PORT: "7000"
+      KRONOS_HTTP_PORT: "8080"
+      KRONOS_DATA_DIR: /kronos/data
+      KRONOS_PEERS: "node-1=node1:7000,node-3=node3:7000"
+      KRONOS_PEERS_HTTP: "node-1=localhost:8081,node-3=localhost:8083"
+      KRONOS_DEBUG_ENABLED: "true"
+      KRONOS_ELECTION_TIMEOUT_MIN_MS: "150"
+      KRONOS_ELECTION_TIMEOUT_MAX_MS: "300"
+      KRONOS_HEARTBEAT_INTERVAL_MS: "50"
+      KRONOS_RPC_TIMEOUT_MS: "100"
+      KRONOS_SNAPSHOT_THRESHOLD: "1000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/cluster"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  node3:
+    <<: *node-common
+    container_name: kronos-node3
+    hostname: node3
+    ports:
+      - "7003:7000"
+      - "8083:8080"
+    volumes:
+      - node3-data:/kronos/data
+    environment:
+      KRONOS_NODE_ID: node-3
+      KRONOS_BIND_HOST: 0.0.0.0
+      KRONOS_RAFT_PORT: "7000"
+      KRONOS_HTTP_PORT: "8080"
+      KRONOS_DATA_DIR: /kronos/data
+      KRONOS_PEERS: "node-1=node1:7000,node-2=node2:7000"
+      KRONOS_PEERS_HTTP: "node-1=localhost:8081,node-2=localhost:8082"
+      KRONOS_DEBUG_ENABLED: "true"
+      KRONOS_ELECTION_TIMEOUT_MIN_MS: "150"
+      KRONOS_ELECTION_TIMEOUT_MAX_MS: "300"
+      KRONOS_HEARTBEAT_INTERVAL_MS: "50"
+      KRONOS_RPC_TIMEOUT_MS: "100"
+      KRONOS_SNAPSHOT_THRESHOLD: "1000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/cluster"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: kronos-prometheus
+    networks: [kronos-net]
+    ports:
+      # Bind to localhost so Prometheus is not exposed to the wider network.
+      # Change to "0.0.0.0:9090:9090" if remote access is needed.
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - node1
+      - node2
+      - node3
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: kronos-grafana
+    networks: [kronos-net]
+    ports:
+      # Bind to localhost by default — dashboard access is intentionally local.
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    environment:
+      # Override the default admin password; for a real deployment set a strong secret.
+      # Anonymous access is restricted to Viewer role — it cannot modify dashboards or
+      # data sources.  To disable anonymous access entirely, set GF_AUTH_ANONYMOUS_ENABLED
+      # to "false" and access Grafana at http://localhost:3000 with the credentials below.
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-kronos-demo}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    depends_on:
+      - prometheus

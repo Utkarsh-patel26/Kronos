@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="io.kronos.gui.controller.NodeCardController"
+      fx:id="card" styleClass="node-card" spacing="6.0">
+
+    <HBox alignment="CENTER_LEFT" spacing="8.0">
+        <Circle fx:id="statusIndicator" radius="7.0"/>
+        <Label fx:id="idLabel" text="node" styleClass="node-id"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="roleLabel" text="—" styleClass="role-badge"/>
+    </HBox>
+
+    <Label fx:id="termLabel" text="Term —"/>
+    <Label fx:id="commitIndexLabel" text="Commit: —"/>
+    <Label fx:id="appliedLabel" text="Applied: —"/>
+
+    <Label text="Replication" styleClass="field-caption"/>
+    <ProgressBar fx:id="replicationBar" progress="0.0" maxWidth="Infinity"/>
+</VBox>

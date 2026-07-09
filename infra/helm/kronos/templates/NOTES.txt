@@ -1,0 +1,106 @@
+Kronos {{ .Chart.AppVersion }} has been deployed as a {{ .Values.replicaCount }}-node Raft cluster.
+
+== Cluster status ==
+
+Wait for all pods to become Ready:
+
+  kubectl rollout status statefulset/{{ include "kronos.fullname" . }} \
+    --namespace {{ .Release.Namespace }}
+
+Check which node is the current leader:
+
+  kubectl exec -n {{ .Release.Namespace }} {{ include "kronos.fullname" . }}-0 -- \
+    wget -qO- http://localhost:{{ .Values.service.httpPort }}/cluster
+
+== Accessing the HTTP API ==
+
+{{- if contains "LoadBalancer" "LoadBalancer" }}
+
+The LoadBalancer service may take a few minutes to obtain an external IP.
+Run the following to watch for it:
+
+  kubectl get svc {{ include "kronos.fullname" . }} \
+    --namespace {{ .Release.Namespace }} \
+    --watch
+
+Once the EXTERNAL-IP is assigned:
+
+  export KRONOS_SERVER=http://<EXTERNAL-IP>:{{ .Values.service.httpPort }}
+  # or, for CLI multi-endpoint failover:
+  export KRONOS_SERVER=http://<EXTERNAL-IP>:{{ .Values.service.httpPort }}
+
+{{- end }}
+
+For local / port-forward access:
+
+  kubectl port-forward -n {{ .Release.Namespace }} \
+    svc/{{ include "kronos.fullname" . }} {{ .Values.service.httpPort }}:{{ .Values.service.httpPort }} &
+  export KRONOS_SERVER=http://localhost:{{ .Values.service.httpPort }}
+
+  # Health check
+  curl $KRONOS_SERVER/health
+
+  # Write a key
+  curl -X PUT $KRONOS_SERVER/keys/hello -d 'world'
+
+  # Read it back
+  curl $KRONOS_SERVER/keys/hello
+
+  # Cluster info
+  curl $KRONOS_SERVER/cluster
+
+  # Prometheus metrics
+  curl $KRONOS_SERVER/metrics
+
+== Per-pod access ==
+
+Each pod is also reachable individually through the headless service DNS:
+
+{{- range $i, $e := until (int .Values.replicaCount) }}
+  Node {{ add $i 1 }}: {{ include "kronos.fullname" $ }}-{{ $i }}.{{ include "kronos.headlessDomain" $ }}:{{ $.Values.service.httpPort }}
+{{- end }}
+
+To port-forward to a specific pod (e.g. pod 0):
+
+  kubectl port-forward -n {{ .Release.Namespace }} \
+    pod/{{ include "kronos.fullname" . }}-0 {{ .Values.service.httpPort }}:{{ .Values.service.httpPort }}
+
+{{- if .Values.auth.token }}
+
+== Authentication ==
+
+This deployment requires a bearer token.  Pass it with every request:
+
+  curl -H "Authorization: Bearer <token>" $KRONOS_SERVER/cluster
+
+{{- end }}
+
+{{- if .Values.debug.enabled }}
+
+== Debug ==
+
+Debug mode is enabled.  POST /debug/kill terminates any node's Raft engine:
+
+  curl -X POST http://<node-host>:{{ .Values.service.httpPort }}/debug/kill
+
+WARNING: never enable debug mode in production.
+
+{{- end }}
+
+== Persistence ==
+
+{{- if .Values.persistence.enabled }}
+
+Each pod has a dedicated {{ .Values.persistence.size }} PersistentVolumeClaim.
+PVCs are NOT deleted when the chart is uninstalled — remove them manually if
+you want to wipe cluster state:
+
+  kubectl delete pvc -n {{ .Release.Namespace }} \
+    -l app.kubernetes.io/instance={{ .Release.Name }}
+
+{{- else }}
+
+Persistence is DISABLED — pod restarts will lose all data.
+Enable it with --set persistence.enabled=true for production use.
+
+{{- end }}

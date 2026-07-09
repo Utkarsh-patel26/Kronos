@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="io.kronos.gui.controller.DashboardController"
+            prefWidth="1120.0" prefHeight="720.0">
+
+    <!-- Top: cluster header bar -->
+    <top>
+        <HBox styleClass="header-bar" alignment="CENTER_LEFT" spacing="16.0">
+            <Label text="Kronos Dashboard" styleClass="app-title"/>
+            <Label fx:id="termLabel" text="Term: —"/>
+            <Label fx:id="leaderLabel" text="Leader: —"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Refresh" onAction="#onRefresh"/>
+            <Button text="Kill Leader" onAction="#onKillLeader" styleClass="danger-button"/>
+        </HBox>
+    </top>
+
+    <!-- Center: cluster view left, detail tabs right -->
+    <center>
+        <SplitPane dividerPositions="0.42">
+
+            <ScrollPane fitToWidth="true" styleClass="nodes-scroll">
+                <VBox fx:id="nodeCardsContainer" styleClass="nodes-panel" spacing="12.0"/>
+            </ScrollPane>
+
+            <TabPane tabClosingPolicy="UNAVAILABLE">
+
+                <Tab text="KV Browser">
+                    <VBox spacing="8.0" styleClass="tab-body">
+                        <HBox spacing="8.0" alignment="CENTER_LEFT">
+                            <TextField fx:id="keyField" promptText="key"/>
+                            <TextField fx:id="valueField" promptText="value" HBox.hgrow="ALWAYS"/>
+                            <Button text="PUT" onAction="#onPut"/>
+                            <Button text="GET" onAction="#onGet"/>
+                            <Button text="DELETE" onAction="#onDelete"/>
+                        </HBox>
+                        <TableView fx:id="kvTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="keyCol" text="Key" prefWidth="180.0"/>
+                                <TableColumn fx:id="valueCol" text="Value" prefWidth="360.0"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </Tab>
+
+                <Tab text="Raft Log">
+                    <VBox styleClass="tab-body">
+                        <TableView fx:id="logTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="logIndexCol" text="Index" prefWidth="90.0"/>
+                                <TableColumn fx:id="logTermCol" text="Term" prefWidth="90.0"/>
+                                <TableColumn fx:id="logCmdCol" text="Command" prefWidth="260.0"/>
+                                <TableColumn fx:id="logStatusCol" text="Status" prefWidth="120.0"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </Tab>
+
+                <Tab text="Metrics">
+                    <VBox styleClass="tab-body">
+                        <LineChart fx:id="commitChart" VBox.vgrow="ALWAYS">
+                            <xAxis>
+                                <NumberAxis label="poll tick" forceZeroInRange="false"/>
+                            </xAxis>
+                            <yAxis>
+                                <NumberAxis label="commit index"/>
+                            </yAxis>
+                        </LineChart>
+                    </VBox>
+                </Tab>
+
+                <!-- Item 184: Replication visualizer -->
+                <Tab text="Replication">
+                    <VBox styleClass="tab-body">
+                        <TableView fx:id="replicationTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="replNodeCol"       text="Node"       prefWidth="130.0"/>
+                                <TableColumn fx:id="replRoleCol"       text="Role"       prefWidth="100.0"/>
+                                <TableColumn fx:id="replMatchCol"      text="MatchIndex" prefWidth="110.0"/>
+                                <TableColumn fx:id="replNextCol"       text="NextIndex"  prefWidth="110.0"/>
+                                <TableColumn fx:id="replLagCol"        text="LagMs"      prefWidth="90.0"/>
+                                <TableColumn fx:id="replStatusCol"     text="Status"     prefWidth="120.0"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </Tab>
+
+                <!-- Item 185: Chaos controls -->
+                <Tab text="Chaos">
+                    <VBox spacing="10.0" styleClass="tab-body">
+                        <Label text="Select a node and click Kill to inject a crash fault."/>
+                        <ListView fx:id="chaosNodeList" VBox.vgrow="ALWAYS" prefHeight="200.0"/>
+                        <HBox spacing="8.0" alignment="CENTER_LEFT">
+                            <Button fx:id="killNodeButton" text="Kill Selected Node"
+                                    onAction="#onKillSelectedNode" styleClass="danger-button"/>
+                            <Label fx:id="chaosStatusLabel" text=""/>
+                        </HBox>
+                    </VBox>
+                </Tab>
+
+                <!-- Item 186: Key browser with safe editing -->
+                <Tab text="Keys">
+                    <VBox spacing="8.0" styleClass="tab-body">
+                        <HBox spacing="8.0" alignment="CENTER_LEFT">
+                            <TextField fx:id="prefixField" promptText="prefix filter" HBox.hgrow="ALWAYS"/>
+                            <TextField fx:id="revisionField" promptText="revision (at)" prefWidth="120.0"/>
+                            <Button fx:id="searchButton" text="Search" onAction="#onKeySearch"/>
+                        </HBox>
+                        <SplitPane dividerPositions="0.45" VBox.vgrow="ALWAYS">
+                            <ListView fx:id="keyListView"/>
+                            <VBox spacing="6.0">
+                                <Label text="Value (UTF-8)"/>
+                                <TextArea fx:id="valueEditor" VBox.vgrow="ALWAYS" wrapText="true"/>
+                                <Button fx:id="saveButton" text="Save (CAS)" onAction="#onKeySave"/>
+                            </VBox>
+                        </SplitPane>
+                    </VBox>
+                </Tab>
+
+            </TabPane>
+        </SplitPane>
+    </center>
+
+    <!-- Bottom: status bar -->
+    <bottom>
+        <HBox styleClass="status-bar" alignment="CENTER_LEFT" spacing="16.0">
+            <Label fx:id="statusLabel" text="Starting…"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lastRefreshLabel" text=""/>
+        </HBox>
+    </bottom>
+
+</BorderPane>
