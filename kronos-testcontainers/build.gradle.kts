@@ -2,8 +2,8 @@
 
 dependencies {
     // Testcontainers core + JUnit 5 integration
-    implementation("org.testcontainers:testcontainers:1.19.8")
-    implementation("org.testcontainers:junit-jupiter:1.19.8")
+    implementation("org.testcontainers:testcontainers:2.0.5")
+    implementation("org.testcontainers:junit-jupiter:2.0.5")
 
     // Kronos HTTP client (cli module) for verifying node health
     implementation(project(":kronos-cli"))
